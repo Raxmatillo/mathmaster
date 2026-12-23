@@ -20,7 +20,9 @@ export const ReviewList = ({ rows }: { rows: Review[] }) => (
 export default function Tasks() {
   const [tasks, setTasks] = useState<Task[] | null>(null)
   const [quiz, setQuiz] = useState<Quiz | null>(null)
+  const [activeId, setActiveId] = useState('')
   const [review, setReview] = useState<Review[] | null>(null)
+  const [retakeId, setRetakeId] = useState('')
   const [answers, setAnswers] = useState<Record<string, number>>({})
   const [index, setIndex] = useState(0)
   const [left, setLeft] = useState(0)
@@ -46,12 +48,21 @@ export default function Tasks() {
   }
   const open = async (id: string) => {
     setError('')
+    setActiveId(id)
     const { data, error } = await supabase!.rpc('quiz_start', { p_assignment: id })
     if (error) return fail()
     const q = data as Quiz
     if (q.done) return showReview(q.id)
     end.current = Date.now() + q.seconds * 1000
     setLeft(q.seconds); setAnswers(q.answers); setIndex(0); setConfirm(false); setQuiz(q)
+  }
+  const retake = async (id: string) => {
+    setError('')
+    const { error } = await supabase!.rpc('quiz_retake', { p_assignment: id })
+    if (error) return fail()
+    setRetakeId('')
+    setReview(null)
+    await open(id)
   }
   const save = async (next: Record<string, number>, submit: boolean) => {
     const { error } = await supabase!.rpc('quiz_save', { p_attempt: quiz!.id, p_answers: next, p_submit: submit })
@@ -74,11 +85,29 @@ export default function Tasks() {
 
   const alert = error && <p role="alert" className="font-bold">{error}</p>
 
+  const retakePrompt = retakeId && (
+    <div role="alertdialog" aria-modal="true" className="fixed inset-0 z-50 grid place-items-center bg-black/50 p-4">
+      <div className="w-full max-w-sm space-y-4 rounded-3xl border-2 border-line bg-card p-5 text-center shadow-2xl">
+        <p className="text-4xl" aria-hidden>⚠️</p>
+        <h2 className="text-xl font-extrabold">Qayta ishlashni tasdiqlang</h2>
+        <p>Agar qayta ishlasangiz, avvalgi natijangiz va toʻplagan ballaringiz butunlay oʻchib ketadi. Baribir qayta ishlaysizmi?</p>
+        <div className="grid grid-cols-2 gap-2">
+          <Button variant="outline" onClick={() => setRetakeId('')}>Bekor qilish</Button>
+          <Button onClick={() => retake(retakeId)}>Ha, qayta ishlash</Button>
+        </div>
+      </div>
+    </div>
+  )
+
   if (quiz) {
     const q = quiz.questions[index]!
     return (
       <section className="mx-auto max-w-md space-y-4">
-        <div className="flex justify-between font-extrabold"><span>{index + 1} / {quiz.questions.length}</span><span>⏱️ {Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')}</span></div>
+        <div className="flex items-center justify-between font-extrabold">
+          <span>{index + 1} / {quiz.questions.length}</span>
+          <span>⏱️ {Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')}</span>
+          <button type="button" className="text-sm underline" onClick={() => { setQuiz(null); load() }}>Chiqish</button>
+        </div>
         {q.image_url && <img src={q.image_url} alt="Savol rasmi" className="mx-auto max-h-64 max-w-full rounded-2xl object-contain" />}
         <h1 className="text-center text-3xl font-extrabold">{q.body}</h1>
         {q.options.map((o, i) => (
@@ -99,24 +128,32 @@ export default function Tasks() {
     const right = review.filter((r) => r.chosen === r.correct).length
     return (
       <section className="mx-auto max-w-md space-y-4">
+        {retakePrompt}
         <h1 className="text-3xl font-extrabold">Natija: {right} / {review.length} ({Math.round((right / review.length) * 100)}%)</h1>
         <ReviewList rows={review} />
-        <Button className="w-full" onClick={() => { setReview(null); load() }}>Topshiriqlarga qaytish</Button>
+        <div className="grid gap-2 sm:grid-cols-2">
+          <Button variant="outline" className="w-full" onClick={() => setRetakeId(activeId)}>Qayta ishlash</Button>
+          <Button className="w-full" onClick={() => { setReview(null); load() }}>Topshiriqlarga qaytish</Button>
+        </div>
       </section>
     )
   }
 
   return (
     <section className="mx-auto max-w-md space-y-4">
+      {retakePrompt}
       <h1 className="text-3xl font-extrabold">Topshiriqlar</h1>
       {alert}
       {!tasks ? <p>Yuklanmoqda…</p> : !tasks.length ? <p>Hozircha topshiriq yoʻq.</p> : tasks.map((t) => {
         const a = t.test_attempts[0]
         return (
-          <div key={t.id} className="space-y-2 rounded-3xl border-2 border-line p-4">
+          <div key={t.id} className="space-y-2 rounded-3xl border-2 border-line bg-card p-4">
             <h2 className="text-2xl font-extrabold">{t.title}</h2>
             <p>{a?.score != null ? `Ball: ${a.score} / ${a.max_score}` : `Vaqt: ${t.duration_min} daqiqa`}</p>
-            <Button className="w-full" onClick={() => open(t.id)}>{a?.score != null ? 'Natijani koʻrish' : a ? 'Davom etish' : 'Boshlash'}</Button>
+            <div className="flex flex-wrap gap-2">
+              <Button className="flex-1" onClick={() => open(t.id)}>{a?.score != null ? 'Natijani koʻrish' : a ? 'Davom etish' : 'Boshlash'}</Button>
+              {a && <Button variant="outline" onClick={() => setRetakeId(t.id)}>Qayta ishlash</Button>}
+            </div>
           </div>
         )
       })}

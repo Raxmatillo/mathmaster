@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { createClient, type Session } from '@supabase/supabase-js'
+import { Eye, EyeOff } from 'lucide-react'
 import { Navigate } from 'react-router-dom'
 
 const url = import.meta.env.VITE_SUPABASE_URL
@@ -66,6 +67,7 @@ export function Login() {
   const { profile } = useContext(Ctx)
   const [name, setName] = useState('')
   const [password, setPassword] = useState('')
+  const [show, setShow] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   if (profile) return <Navigate to={home(profile)} replace />
@@ -89,7 +91,20 @@ export function Login() {
       </div>
       <form onSubmit={submit} className="space-y-4">
         <label className="block font-bold">Login<input className={input} value={name} onChange={(e) => setName(e.target.value)} autoComplete="username" autoCapitalize="none" required /></label>
-        <label className="block font-bold">Parol<input className={input} type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" required /></label>
+        <label className="block font-bold">
+          Parol
+          <div className="relative mt-1">
+            <input className={`${input} mt-0 pr-14`} type={show ? 'text' : 'password'} value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" required />
+            <button
+              type="button"
+              aria-label={show ? 'Parolni yashirish' : 'Parolni koʻrsatish'}
+              onClick={() => setShow(!show)}
+              className="absolute right-2 top-1/2 grid size-10 -translate-y-1/2 place-content-center rounded-xl opacity-75 hover:opacity-100"
+            >
+              {show ? <EyeOff className="size-5" /> : <Eye className="size-5" />}
+            </button>
+          </div>
+        </label>
         {error && <p role="alert" className="font-bold text-red-700 dark:text-red-300">{error}</p>}
         <button disabled={busy} className="min-h-16 w-full rounded-3xl bg-[#c2500a] text-2xl font-extrabold text-white shadow-[0_6px_0_#833504] active:translate-y-1 active:shadow-none disabled:opacity-60">{busy ? 'Kirilmoqda…' : 'Kirish'}</button>
       </form>

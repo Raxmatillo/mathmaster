@@ -28,7 +28,7 @@ export default function AdminResults() {
   const [scores, setScores] = useState<ScoreRow[]>([])
   const [attempts, setAttempts] = useState<AttemptRow[]>([])
   const [search, setSearch] = useState('')
-  const [date, setDate] = useState('')
+  const [date, setDate] = useState(() => dayKey(new Date().toISOString()))
   const [review, setReview] = useState<{ id: string; rows: Review[] } | null>(null)
   const [msg, setMsg] = useState('')
   const [error, setError] = useState('')

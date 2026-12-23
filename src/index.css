@@ -1,0 +1,9 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+:root{--bg:#ffffff;--card:#fff;--fg:#17264a;--primary:#3346c9;--on:#fff;--sun:#ffc933;--line:#e3e8f2;color-scheme:light}
+.dark{--bg:#101a33;--card:#1a2748;--fg:#eef4ff;--primary:#9aabff;--on:#101a33;--line:#344570;color-scheme:dark}
+@theme inline{--color-bg:var(--bg);--color-card:var(--card);--color-fg:var(--fg);--color-primary:var(--primary);--color-on:var(--on);--color-sun:var(--sun);--color-line:var(--line);--font-sans:"Nunito Variable",system-ui,sans-serif}
+html,body{overflow-x:hidden;-webkit-tap-highlight-color:transparent}
+body{@apply bg-bg text-fg font-sans text-base md:text-lg antialiased;}
+button,a,input,select{touch-action:manipulation}
+:focus-visible{outline:3px solid var(--primary);outline-offset:2px}
